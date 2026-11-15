@@ -315,7 +315,7 @@ func (r *ruleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 						},
 						"execute_sync": schema.BoolAttribute{
 							Optional:    true,
-							Description: `Supported for upload events and required for pre-* events and Identity provider login events if the action checks the account.`,
+							Description: `Supported for upload events and on-demand rules, where the run request returns the result of the synchronous actions, and required for pre-* events and Identity provider login events if the action checks the account.`,
 						},
 					},
 				},

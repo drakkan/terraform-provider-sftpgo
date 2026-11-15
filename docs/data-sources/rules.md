@@ -40,7 +40,7 @@ Read-Only:
 
 Read-Only:
 
-- `execute_sync` (Boolean) Supported for upload events and required for pre-* events and Identity provider login events if the action checks the account.
+- `execute_sync` (Boolean) Supported for upload events and on-demand rules, where the run request returns the result of the synchronous actions, and required for pre-* events and Identity provider login events if the action checks the account.
 - `is_failure_action` (Boolean) If true, this action executes only when a previous action in the rule has failed.
 - `name` (String) Name of the event action to execute.
 - `stop_on_failure` (Boolean) If true, no further actions in the rule will execute if this action fails.
