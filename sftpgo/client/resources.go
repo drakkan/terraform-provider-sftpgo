@@ -25,8 +25,8 @@ const (
 
 var (
 	// EnterpriseWebClientOptions defines the additional WebClientOptions available in the Enterprise version.
-	EnterpriseWebClientOptions = []string{"shares-require-email-auth", "shares-policy-change-disabled", "wopi-disabled",
-		"rest-api-disabled"}
+	EnterpriseWebClientOptions = []string{"shares-require-email-auth", "shares-require-legal-agreement",
+		"shares-policy-change-disabled", "wopi-disabled", "rest-api-disabled"}
 	WebClientOptions = append(sdk.WebClientOptions, EnterpriseWebClientOptions...)
 )
 
