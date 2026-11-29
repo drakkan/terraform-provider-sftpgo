@@ -418,7 +418,7 @@ func getComputedSchemaForFilesystem() dsschema.SingleNestedAttribute {
 					},
 					"equality_check_mode": dsschema.Int64Attribute{
 						Computed:    true,
-						Description: "Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username and endpoint must match (default), 1 = only the endpoint must match.",
+						Description: "Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username, API key and endpoint must match (default), 1 = only the endpoint must match.",
 					},
 					"remote_directory": dsschema.StringAttribute{
 						Computed:    true,
@@ -875,7 +875,7 @@ func getSchemaForFilesystem(withNone bool) schema.SingleNestedAttribute {
 					},
 					"equality_check_mode": schema.Int64Attribute{
 						Optional:    true,
-						Description: "Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username and endpoint must match (default), 1 = only the endpoint must match.",
+						Description: "Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username, API key and endpoint must match (default), 1 = only the endpoint must match.",
 					},
 					"remote_directory": schema.StringAttribute{
 						Optional:    true,

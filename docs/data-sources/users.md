@@ -159,7 +159,7 @@ Read-Only:
 - `api_key_wo` (String) Write-only attribute placeholder. Always null in data source reads.
 - `api_key_wo_version` (String) Write-only trigger attribute placeholder. Always null in data source reads.
 - `endpoint` (String) HTTP/S endpoint URL. SFTPGo uses this URL as base; for example for the `stat` API, SFTPGo appends `/stat/{name}`.
-- `equality_check_mode` (Number) Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username and endpoint must match (default), 1 = only the endpoint must match.
+- `equality_check_mode` (Number) Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username, API key and endpoint must match (default), 1 = only the endpoint must match.
 - `password` (String) SFTPGo secret formatted as string: "$<status>$<key>$<additional data length>$<additional data><payload>".
 - `password_wo` (String) Write-only attribute placeholder. Always null in data source reads.
 - `password_wo_version` (String) Write-only trigger attribute placeholder. Always null in data source reads.
@@ -447,7 +447,7 @@ Read-Only:
 - `api_key_wo` (String) Write-only attribute placeholder. Always null in data source reads.
 - `api_key_wo_version` (String) Write-only trigger attribute placeholder. Always null in data source reads.
 - `endpoint` (String) HTTP/S endpoint URL. SFTPGo uses this URL as base; for example for the `stat` API, SFTPGo appends `/stat/{name}`.
-- `equality_check_mode` (Number) Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username and endpoint must match (default), 1 = only the endpoint must match.
+- `equality_check_mode` (Number) Defines how to check if two configs point to the same server (enables renaming between matching configs). 0 = username, API key and endpoint must match (default), 1 = only the endpoint must match.
 - `password` (String) SFTPGo secret formatted as string: "$<status>$<key>$<additional data length>$<additional data><payload>".
 - `password_wo` (String) Write-only attribute placeholder. Always null in data source reads.
 - `password_wo_version` (String) Write-only trigger attribute placeholder. Always null in data source reads.

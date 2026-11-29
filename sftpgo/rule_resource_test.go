@@ -15,11 +15,13 @@
 package sftpgo
 
 import (
+	"fmt"
 	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/stretchr/testify/require"
 
 	"github.com/drakkan/terraform-provider-sftpgo/sftpgo/client"
@@ -640,6 +642,136 @@ func TestAccRuleResource_renameForcesReplace(t *testing.T) {
 					resource.TestCheckResourceAttr("sftpgo_rule.test", "id", "rename_test_renamed"),
 				),
 			},
+		},
+	})
+}
+
+func TestAccEnterpriseRuleResourceBeforeFilePublish(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
+	c, err := getClient()
+	require.NoError(t, err)
+	if !c.IsEnterpriseEdition() {
+		t.Skip("This test is supported only with the Enterprise edition")
+	}
+	stagedAction := client.BaseEventAction{
+		Name: "staged_action",
+		Type: 4,
+	}
+	failureAction := client.BaseEventAction{
+		Name: "staged_failure_action",
+		Type: 4,
+	}
+	_, err = c.CreateAction(stagedAction)
+	require.NoError(t, err)
+	_, err = c.CreateAction(failureAction)
+	require.NoError(t, err)
+
+	defer func() {
+		err = c.DeleteAction(stagedAction.Name)
+		require.NoError(t, err)
+		err = c.DeleteAction(failureAction.Name)
+		require.NoError(t, err)
+	}()
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			// Create and Read testing: a staged action combined with sync execution
+			{
+				Config: `
+					resource "sftpgo_rule" "test" {
+					  name = "test staged rule"
+					  status = 1
+					  trigger = 1
+					  conditions = {
+						fs_events = ["upload"]
+					  }
+					  actions = [
+						{
+							name = "staged_action"
+							execute_before_file_publish = true
+							execute_sync = true
+							stop_on_failure = true
+						},
+						{
+							name = "staged_failure_action"
+							is_failure_action = true
+						}
+					  ]
+					}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "name", "test staged rule"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.#", "2"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.0.name", "staged_action"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.0.execute_before_file_publish", "true"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.0.execute_sync", "true"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.0.stop_on_failure", "true"),
+					resource.TestCheckNoResourceAttr("sftpgo_rule.test", "actions.0.is_failure_action"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.1.name", "staged_failure_action"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.1.is_failure_action", "true"),
+					resource.TestCheckNoResourceAttr("sftpgo_rule.test", "actions.1.execute_before_file_publish"),
+					resource.TestCheckNoResourceAttr("sftpgo_rule.test", "actions.1.execute_sync"),
+					func(_ *terraform.State) error {
+						rule, err := c.GetRule("test staged rule")
+						if err != nil {
+							return err
+						}
+						if !rule.Actions[0].Options.ExecuteBeforeFilePublish || !rule.Actions[0].Options.ExecuteSync {
+							return fmt.Errorf("unexpected options for the staged action: %+v", rule.Actions[0].Options)
+						}
+						if rule.Actions[1].Options.ExecuteBeforeFilePublish {
+							return fmt.Errorf("unexpected options for the failure action: %+v", rule.Actions[1].Options)
+						}
+						return nil
+					},
+				),
+			},
+			// ImportState testing
+			{
+				ResourceName:      "sftpgo_rule.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			// Update and Read testing: the action is no longer staged
+			{
+				Config: `
+					resource "sftpgo_rule" "test" {
+					  name = "test staged rule"
+					  status = 1
+					  trigger = 1
+					  conditions = {
+						fs_events = ["upload"]
+					  }
+					  actions = [
+						{
+							name = "staged_action"
+							execute_sync = true
+						},
+						{
+							name = "staged_failure_action"
+							is_failure_action = true
+						}
+					  ]
+					}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckNoResourceAttr("sftpgo_rule.test", "actions.0.execute_before_file_publish"),
+					resource.TestCheckResourceAttr("sftpgo_rule.test", "actions.0.execute_sync", "true"),
+					resource.TestCheckNoResourceAttr("sftpgo_rule.test", "actions.0.stop_on_failure"),
+					func(_ *terraform.State) error {
+						rule, err := c.GetRule("test staged rule")
+						if err != nil {
+							return err
+						}
+						if rule.Actions[0].Options.ExecuteBeforeFilePublish {
+							return fmt.Errorf("execute before file publish not removed: %+v", rule.Actions[0].Options)
+						}
+						return nil
+					},
+				),
+			},
+			// Delete testing automatically occurs in TestCase
 		},
 	})
 }

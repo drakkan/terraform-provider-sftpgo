@@ -3964,10 +3964,11 @@ func (c *ruleConditions) fromSFTPGo(ctx context.Context, conditions *client.Even
 }
 
 type ruleAction struct {
-	Name            types.String `tfsdk:"name"`
-	IsFailureAction types.Bool   `tfsdk:"is_failure_action"`
-	StopOnFailure   types.Bool   `tfsdk:"stop_on_failure"`
-	ExecuteSync     types.Bool   `tfsdk:"execute_sync"`
+	Name                     types.String `tfsdk:"name"`
+	IsFailureAction          types.Bool   `tfsdk:"is_failure_action"`
+	StopOnFailure            types.Bool   `tfsdk:"stop_on_failure"`
+	ExecuteSync              types.Bool   `tfsdk:"execute_sync"`
+	ExecuteBeforeFilePublish types.Bool   `tfsdk:"execute_before_file_publish"`
 }
 
 type eventRuleResourceModel struct {
@@ -3995,9 +3996,10 @@ func (r *eventRuleResourceModel) toSFTPGo(ctx context.Context) (*client.EventRul
 			Name:  action.Name.ValueString(),
 			Order: idx + 1,
 			Options: client.EventActionRelationOptions{
-				IsFailureAction: action.IsFailureAction.ValueBool(),
-				StopOnFailure:   action.StopOnFailure.ValueBool(),
-				ExecuteSync:     action.ExecuteSync.ValueBool(),
+				IsFailureAction:          action.IsFailureAction.ValueBool(),
+				StopOnFailure:            action.StopOnFailure.ValueBool(),
+				ExecuteSync:              action.ExecuteSync.ValueBool(),
+				ExecuteBeforeFilePublish: action.ExecuteBeforeFilePublish.ValueBool(),
 			},
 		})
 	}
@@ -4031,10 +4033,11 @@ func (r *eventRuleResourceModel) fromSFTPGo(ctx context.Context, rule *client.Ev
 	r.Actions = nil
 	for _, action := range rule.Actions {
 		r.Actions = append(r.Actions, ruleAction{
-			Name:            types.StringValue(action.Name),
-			IsFailureAction: getOptionalBool(action.Options.IsFailureAction),
-			StopOnFailure:   getOptionalBool(action.Options.StopOnFailure),
-			ExecuteSync:     getOptionalBool(action.Options.ExecuteSync),
+			Name:                     types.StringValue(action.Name),
+			IsFailureAction:          getOptionalBool(action.Options.IsFailureAction),
+			StopOnFailure:            getOptionalBool(action.Options.StopOnFailure),
+			ExecuteSync:              getOptionalBool(action.Options.ExecuteSync),
+			ExecuteBeforeFilePublish: getOptionalBool(action.Options.ExecuteBeforeFilePublish),
 		})
 	}
 

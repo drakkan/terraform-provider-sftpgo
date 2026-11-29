@@ -72,9 +72,10 @@ type EventRuleConditions struct {
 
 // EventActionRelationOptions defines the supported relation options for an event action
 type EventActionRelationOptions struct {
-	IsFailureAction bool `json:"is_failure_action"`
-	StopOnFailure   bool `json:"stop_on_failure"`
-	ExecuteSync     bool `json:"execute_sync"`
+	IsFailureAction          bool `json:"is_failure_action"`
+	StopOnFailure            bool `json:"stop_on_failure"`
+	ExecuteSync              bool `json:"execute_sync"`
+	ExecuteBeforeFilePublish bool `json:"execute_before_file_publish,omitempty"`
 }
 
 // EventAction defines an event action

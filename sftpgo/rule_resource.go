@@ -315,7 +315,11 @@ func (r *ruleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 						},
 						"execute_sync": schema.BoolAttribute{
 							Optional:    true,
-							Description: `Supported for upload events and on-demand rules, where the run request returns the result of the synchronous actions, and required for pre-* events and Identity provider login events if the action checks the account.`,
+							Description: "Supported for upload events and on-demand rules, where the run request returns the result of the synchronous actions, and required for pre-* events and Identity provider login events if the action checks the account. Can be combined with `execute_before_file_publish`: the client waits for the action and receives its outcome.",
+						},
+						"execute_before_file_publish": schema.BoolAttribute{
+							Optional:    true,
+							Description: "If true, the action is executed on the temporary upload file before it is renamed to its final path: on failure the upload is rejected. Supported for upload events only, requires atomic uploads to be enabled. Cannot be used with failure actions; in a rule, every non-failure action must set it, or none. " + enterpriseFeatureNote + ".",
 						},
 					},
 				},
