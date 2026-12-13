@@ -249,7 +249,7 @@ func (r *actionResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 								Required:    true,
 								Description: "Time limit for the command in seconds.",
 								Validators: []validator.Int64{
-									int64validator.Between(1, 120),
+									int64validator.Between(1, 1200),
 								},
 							},
 							"env_vars": schema.ListNestedAttribute{
