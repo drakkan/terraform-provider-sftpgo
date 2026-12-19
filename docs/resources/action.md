@@ -39,6 +39,7 @@ Supported values:
 * `17`: ICAP
 * `18`: Share expiration check
 * `19`: Event report
+* `20`: Quota usage check
 
 ### Optional
 
@@ -63,8 +64,10 @@ Optional:
 - `idp_config` (Attributes) Identity Provider account check action configurations. (see [below for nested schema](#nestedatt--options--idp_config))
 - `imap_config` (Attributes) Enables automatic retrieval of email attachments from IMAP mailboxes. Available in the Enterprise edition (see [below for nested schema](#nestedatt--options--imap_config))
 - `pwd_expiration_config` (Attributes) Password expiration action configurations. (see [below for nested schema](#nestedatt--options--pwd_expiration_config))
+- `quota_usage_config` (Attributes) Quota usage check configuration. Available in the Enterprise edition. (see [below for nested schema](#nestedatt--options--quota_usage_config))
 - `retention_config` (Attributes) Data retention action configurations. (see [below for nested schema](#nestedatt--options--retention_config))
 - `share_expiration_config` (Attributes) Automated lifecycle management for shares based on inactivity, expiration, or max tokens. Available in the Enterprise edition (see [below for nested schema](#nestedatt--options--share_expiration_config))
+- `user_expiration_config` (Attributes) User expiration check configuration. Omit it to report the expired users as a failure of the action. Available in the Enterprise edition. (see [below for nested schema](#nestedatt--options--user_expiration_config))
 - `user_inactivity_config` (Attributes) User inactivity check configurations. (see [below for nested schema](#nestedatt--options--user_inactivity_config))
 
 <a id="nestedatt--options--cmd_config"></a>
@@ -435,6 +438,18 @@ Required:
 - `threshold` (Number) An email notification will be generated for users whose password expires in a number of days less than or equal to this threshold.
 
 
+<a id="nestedatt--options--quota_usage_config"></a>
+### Nested Schema for `options.quota_usage_config`
+
+Required:
+
+- `threshold` (Number) Users whose used disk space or number of files reaches this percentage of their quota are reported to the subsequent actions.
+
+Optional:
+
+- `split_events` (Boolean) Generates an event for each reported user, so that subsequent actions, such as Email, notify each user separately.
+
+
 <a id="nestedatt--options--retention_config"></a>
 ### Nested Schema for `options.retention_config`
 
@@ -472,13 +487,27 @@ Optional:
 - `split_events` (Boolean) If true, events are split. For example, email actions will send a separate notification for each share instead of a cumulative report.
 
 
+<a id="nestedatt--options--user_expiration_config"></a>
+### Nested Schema for `options.user_expiration_config`
+
+Required:
+
+- `advance_notice` (Number) Users whose account expires within this number of days are reported to the subsequent actions.
+
+Optional:
+
+- `split_events` (Boolean) Generates an event for each reported user, so that subsequent actions, such as Email, notify each user separately.
+
+
 <a id="nestedatt--options--user_inactivity_config"></a>
 ### Nested Schema for `options.user_inactivity_config`
 
 Optional:
 
-- `delete_threshold` (Number) Inactivity in days, since the last login before deleting the account.
+- `advance_notice` (Number) Users reaching the next threshold within this number of days are reported to the subsequent actions. Must be lower than the thresholds. Available in the Enterprise edition.
+- `delete_threshold` (Number) Inactivity in days, since the last login before deleting the account. With a disable threshold, it counts from the deactivation.
 - `disable_threshold` (Number) Inactivity in days, since the last login before disabling the account.
+- `split_events` (Boolean) Generates an event for each user disabled or deleted and, with an advance notice, for each user within it who can log in, enabled and not expired, so that subsequent actions, such as Email, notify each user separately. Available in the Enterprise edition.
 
 ## Import
 

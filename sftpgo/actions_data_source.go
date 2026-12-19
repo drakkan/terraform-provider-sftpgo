@@ -73,7 +73,7 @@ func (d *actionsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 						},
 						"type": schema.Int64Attribute{
 							Computed:    true,
-							Description: "Action type. 1 = HTTP, 2 = Command, 3 = Email, 4 = Backup, 5 = User quota reset, 6 = Folder quota reset, 7 = Transfer quota reset, 8 = Data retention check, 9 = Filesystem, 11 = Password expiration check, 12 = User expiration check, 13 = Identity Provider account check, 14 = User inactivity check, 15 = Rotate log file.",
+							Description: "Action type. 1 = HTTP, 2 = Command, 3 = Email, 4 = Backup, 5 = User quota reset, 6 = Folder quota reset, 7 = Transfer quota reset, 8 = Data retention check, 9 = Filesystem, 11 = Password expiration check, 12 = User expiration check, 13 = Identity Provider account check, 14 = User inactivity check, 15 = Rotate log file, 16 = IMAP, 17 = ICAP, 18 = Share expiration check, 19 = Event report, 20 = Quota usage check.",
 						},
 						"options": schema.SingleNestedAttribute{
 							Computed:    true,
@@ -547,7 +547,15 @@ func (d *actionsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 										},
 										"delete_threshold": schema.Int64Attribute{
 											Computed:    true,
-											Description: `Inactivity in days, since the last login before deleting the account.`,
+											Description: `Inactivity in days, since the last login before deleting the account. With a disable threshold, it counts from the deactivation.`,
+										},
+										"advance_notice": schema.Int64Attribute{
+											Computed:    true,
+											Description: "Users reaching the next threshold within this number of days are reported to the subsequent actions. Must be lower than the thresholds. " + enterpriseFeatureNote + ".",
+										},
+										"split_events": schema.BoolAttribute{
+											Computed:    true,
+											Description: "Generates an event for each user disabled or deleted and, with an advance notice, for each user within it who can log in, enabled and not expired, so that subsequent actions, such as Email, notify each user separately. " + enterpriseFeatureNote + ".",
 										},
 									},
 								},
@@ -799,6 +807,34 @@ func (d *actionsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest
 										"split_reports": schema.BoolAttribute{
 											Computed:    true,
 											Description: "If enabled, separate events are generated for each user, allowing subsequent actions to be executed individually per user.",
+										},
+									},
+								},
+								"user_expiration_config": schema.SingleNestedAttribute{
+									Computed:    true,
+									Description: "User expiration check configuration. " + enterpriseFeatureNote + ".",
+									Attributes: map[string]schema.Attribute{
+										"advance_notice": schema.Int64Attribute{
+											Computed:    true,
+											Description: "Users whose account expires within this number of days are reported to the subsequent actions.",
+										},
+										"split_events": schema.BoolAttribute{
+											Computed:    true,
+											Description: "Generates an event for each reported user, so that subsequent actions, such as Email, notify each user separately.",
+										},
+									},
+								},
+								"quota_usage_config": schema.SingleNestedAttribute{
+									Computed:    true,
+									Description: "Quota usage check configuration. " + enterpriseFeatureNote + ".",
+									Attributes: map[string]schema.Attribute{
+										"threshold": schema.Int64Attribute{
+											Computed:    true,
+											Description: "Users whose used disk space or number of files reaches this percentage of their quota are reported to the subsequent actions.",
+										},
+										"split_events": schema.BoolAttribute{
+											Computed:    true,
+											Description: "Generates an event for each reported user, so that subsequent actions, such as Email, notify each user separately.",
 										},
 									},
 								},

@@ -78,11 +78,6 @@ func TestIsNotFound(t *testing.T) {
 			err:      nil,
 			expected: false,
 		},
-		{
-			name:     "StatusError as value (not pointer)",
-			err:      StatusError{StatusCode: http.StatusNotFound},
-			expected: false, // IsNotFound only matches *StatusError
-		},
 	}
 
 	for _, tt := range tests {

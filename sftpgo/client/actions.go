@@ -45,6 +45,7 @@ const (
 	ActionTypeICAP                 // Enterprise
 	ActionTypeShareExpirationCheck // Enterprise
 	ActionTypeEventReport          // Enterprise
+	ActionTypeQuotaUsageCheck      // Enterprise
 )
 
 // Supported filesystem actions
@@ -251,7 +252,9 @@ type EventActionUserInactivity struct {
 	// DisableThreshold defines inactivity in days, since the last login before disabling the account
 	DisableThreshold int `json:"disable_threshold,omitempty"`
 	// DeleteThreshold defines inactivity in days, since the last login before deleting the account
-	DeleteThreshold int `json:"delete_threshold,omitempty"`
+	DeleteThreshold int  `json:"delete_threshold,omitempty"`
+	AdvanceNotice   int  `json:"advance_notice,omitempty"`
+	SplitEvents     bool `json:"split_events,omitempty"`
 }
 
 // EventActionIDPAccountCheck defines the check to execute after a successful IDP login
@@ -312,6 +315,18 @@ type EventActionShareExpiration struct {
 	SplitEvents         bool `json:"split_events,omitempty"`
 }
 
+// EventActionUserExpiration defines the configuration for the user expiration check
+type EventActionUserExpiration struct {
+	AdvanceNotice int  `json:"advance_notice,omitempty"`
+	SplitEvents   bool `json:"split_events,omitempty"`
+}
+
+// EventActionQuotaUsage defines the configuration for the quota usage check
+type EventActionQuotaUsage struct {
+	Threshold   int  `json:"threshold,omitempty"`
+	SplitEvents bool `json:"split_events,omitempty"`
+}
+
 // EventActionEventReportConfig defines the configuration for an event report action
 type EventActionEventReportConfig struct {
 	// Filter events by filesystem action (e.g. upload, download, delete).
@@ -341,6 +356,8 @@ type EventActionOptions struct {
 	ICAPConfig           EventActionICAPConfig          `json:"icap_config"`
 	ShareExpiration      EventActionShareExpiration     `json:"share_expiration_config"`
 	EventReportConfig    EventActionEventReportConfig   `json:"event_report_config"`
+	UserExpirationConfig EventActionUserExpiration      `json:"user_expiration_config"`
+	QuotaUsageConfig     EventActionQuotaUsage          `json:"quota_usage_config"`
 }
 
 // BaseEventAction defines the common fields for an event action

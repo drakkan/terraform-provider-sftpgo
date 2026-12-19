@@ -110,11 +110,12 @@ func (r *actionResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 					"* `16`: IMAP\n" +
 					"* `17`: ICAP\n" +
 					"* `18`: Share expiration check\n" +
-					"* `19`: Event report",
+					"* `19`: Event report\n" +
+					"* `20`: Quota usage check",
 				Validators: []validator.Int64{
 					int64validator.Any(
 						int64validator.Between(1, 9),
-						int64validator.Between(11, 19),
+						int64validator.Between(11, 20),
 					),
 				},
 			},
@@ -635,10 +636,21 @@ func (r *actionResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 							},
 							"delete_threshold": schema.Int64Attribute{
 								Optional:    true,
-								Description: `Inactivity in days, since the last login before deleting the account.`,
+								Description: `Inactivity in days, since the last login before deleting the account. With a disable threshold, it counts from the deactivation.`,
 								Validators: []validator.Int64{
 									int64validator.AtLeast(0),
 								},
+							},
+							"advance_notice": schema.Int64Attribute{
+								Optional:    true,
+								Description: "Users reaching the next threshold within this number of days are reported to the subsequent actions. Must be lower than the thresholds. " + enterpriseFeatureNote + ".",
+								Validators: []validator.Int64{
+									int64validator.AtLeast(1),
+								},
+							},
+							"split_events": schema.BoolAttribute{
+								Optional:    true,
+								Description: "Generates an event for each user disabled or deleted and, with an advance notice, for each user within it who can log in, enabled and not expired, so that subsequent actions, such as Email, notify each user separately. " + enterpriseFeatureNote + ".",
 							},
 						},
 					},
@@ -918,6 +930,40 @@ func (r *actionResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 							"split_reports": schema.BoolAttribute{
 								Optional:    true,
 								Description: "If enabled, separate events are generated for each user, allowing subsequent actions to be executed individually per user.",
+							},
+						},
+					},
+					"user_expiration_config": schema.SingleNestedAttribute{
+						Optional:    true,
+						Description: "User expiration check configuration. Omit it to report the expired users as a failure of the action. " + enterpriseFeatureNote + ".",
+						Attributes: map[string]schema.Attribute{
+							"advance_notice": schema.Int64Attribute{
+								Required:    true,
+								Description: "Users whose account expires within this number of days are reported to the subsequent actions.",
+								Validators: []validator.Int64{
+									int64validator.AtLeast(1),
+								},
+							},
+							"split_events": schema.BoolAttribute{
+								Optional:    true,
+								Description: "Generates an event for each reported user, so that subsequent actions, such as Email, notify each user separately.",
+							},
+						},
+					},
+					"quota_usage_config": schema.SingleNestedAttribute{
+						Optional:    true,
+						Description: "Quota usage check configuration. " + enterpriseFeatureNote + ".",
+						Attributes: map[string]schema.Attribute{
+							"threshold": schema.Int64Attribute{
+								Required:    true,
+								Description: "Users whose used disk space or number of files reaches this percentage of their quota are reported to the subsequent actions.",
+								Validators: []validator.Int64{
+									int64validator.Between(1, 100),
+								},
+							},
+							"split_events": schema.BoolAttribute{
+								Optional:    true,
+								Description: "Generates an event for each reported user, so that subsequent actions, such as Email, notify each user separately.",
 							},
 						},
 					},

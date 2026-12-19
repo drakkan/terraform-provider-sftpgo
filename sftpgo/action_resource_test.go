@@ -1520,6 +1520,117 @@ EOF
 				Config: `
 					resource "sftpgo_action" "test" {
 						name = "test action"
+						type = 12
+						options = {
+							user_expiration_config = {
+								advance_notice = 14
+								split_events = true
+							}
+						}
+				    }`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("sftpgo_action.test", "type", "12"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_expiration_config.advance_notice", "14"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_expiration_config.split_events", "true"),
+				),
+			},
+			{
+				ResourceName:      "sftpgo_action.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: `
+					resource "sftpgo_action" "test" {
+						name = "test action"
+						type = 12
+				    }`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("sftpgo_action.test", "type", "12"),
+					resource.TestCheckNoResourceAttr("sftpgo_action.test", "options"),
+				),
+			},
+			{
+				Config: `
+					resource "sftpgo_action" "test" {
+						name = "test action"
+						type = 20
+						options = {
+							quota_usage_config = {
+								threshold = 80
+								split_events = true
+							}
+						}
+				    }`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("sftpgo_action.test", "type", "20"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.quota_usage_config.threshold", "80"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.quota_usage_config.split_events", "true"),
+				),
+			},
+			{
+				ResourceName:      "sftpgo_action.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: `
+					resource "sftpgo_action" "test" {
+						name = "test action"
+						type = 14
+						options = {
+							user_inactivity_config = {
+								disable_threshold = 30
+								delete_threshold = 60
+								advance_notice = 7
+								split_events = true
+							}
+						}
+				    }`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("sftpgo_action.test", "type", "14"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.disable_threshold", "30"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.delete_threshold", "60"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.advance_notice", "7"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.split_events", "true"),
+					resource.TestCheckNoResourceAttr("sftpgo_action.test", "options.quota_usage_config"),
+				),
+			},
+			{
+				ResourceName:      "sftpgo_action.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// split events without an advance notice notify the executed actions
+				Config: `
+					resource "sftpgo_action" "test" {
+						name = "test action"
+						type = 14
+						options = {
+							user_inactivity_config = {
+								disable_threshold = 60
+								delete_threshold = 30
+								split_events = true
+							}
+						}
+				    }`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.disable_threshold", "60"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.delete_threshold", "30"),
+					resource.TestCheckNoResourceAttr("sftpgo_action.test", "options.user_inactivity_config.advance_notice"),
+					resource.TestCheckResourceAttr("sftpgo_action.test", "options.user_inactivity_config.split_events", "true"),
+				),
+			},
+			{
+				ResourceName:      "sftpgo_action.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: `
+					resource "sftpgo_action" "test" {
+						name = "test action"
 						type = 3
 						options = {
 							email_config = {

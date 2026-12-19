@@ -29,7 +29,7 @@ type StatusError struct {
 	Body       []byte
 }
 
-func (e StatusError) Error() string {
+func (e *StatusError) Error() string {
 	return fmt.Sprintf("status: %d, body: %s", e.StatusCode, e.Body)
 }
 

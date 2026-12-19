@@ -2689,6 +2689,16 @@ type eventActionEmailConfig struct {
 	AttachEventReport types.Bool   `tfsdk:"attach_event_report"`
 }
 
+type eventActionUserExpiration struct {
+	AdvanceNotice types.Int64 `tfsdk:"advance_notice"`
+	SplitEvents   types.Bool  `tfsdk:"split_events"`
+}
+
+type eventActionQuotaUsage struct {
+	Threshold   types.Int64 `tfsdk:"threshold"`
+	SplitEvents types.Bool  `tfsdk:"split_events"`
+}
+
 type eventActionEventReportConfig struct {
 	TimeWindow   types.Int64 `tfsdk:"time_window"`
 	FsActions    types.List  `tfsdk:"fs_actions"`
@@ -2766,6 +2776,8 @@ type eventActionPasswordExpiration struct {
 type eventActionUserInactivity struct {
 	DisableThreshold types.Int64 `tfsdk:"disable_threshold"`
 	DeleteThreshold  types.Int64 `tfsdk:"delete_threshold"`
+	AdvanceNotice    types.Int64 `tfsdk:"advance_notice"`
+	SplitEvents      types.Bool  `tfsdk:"split_events"`
 }
 
 type eventActionIDPAccountCheck struct {
@@ -2787,6 +2799,8 @@ type eventActionOptions struct {
 	ICAPConfig           *eventActionICAPConfig          `tfsdk:"icap_config"`
 	ShareExpiration      *eventActionShareExpiration     `tfsdk:"share_expiration_config"`
 	EventReportConfig    *eventActionEventReportConfig   `tfsdk:"event_report_config"`
+	UserExpirationConfig *eventActionUserExpiration      `tfsdk:"user_expiration_config"`
+	QuotaUsageConfig     *eventActionQuotaUsage          `tfsdk:"quota_usage_config"`
 }
 
 // isEmpty reports whether the action has no sub-config set. Used to decide
@@ -2795,7 +2809,8 @@ func (o *eventActionOptions) isEmpty() bool {
 	return o.HTTPConfig == nil && o.CmdConfig == nil && o.EmailConfig == nil &&
 		o.RetentionConfig == nil && o.FsConfig == nil && o.PwdExpirationConfig == nil &&
 		o.UserInactivityConfig == nil && o.IDPConfig == nil && o.IMAPConfig == nil &&
-		o.ICAPConfig == nil && o.ShareExpiration == nil && o.EventReportConfig == nil
+		o.ICAPConfig == nil && o.ShareExpiration == nil && o.EventReportConfig == nil &&
+		o.UserExpirationConfig == nil && o.QuotaUsageConfig == nil
 }
 
 func (o *eventActionOptions) ensureNotNull() {
@@ -2849,6 +2864,12 @@ func (o *eventActionOptions) ensureNotNull() {
 	}
 	if o.EventReportConfig == nil {
 		o.EventReportConfig = &eventActionEventReportConfig{}
+	}
+	if o.UserExpirationConfig == nil {
+		o.UserExpirationConfig = &eventActionUserExpiration{}
+	}
+	if o.QuotaUsageConfig == nil {
+		o.QuotaUsageConfig = &eventActionQuotaUsage{}
 	}
 }
 
@@ -3027,6 +3048,8 @@ func (*eventActionOptions) getTFAttributes() map[string]attr.Type {
 			AttrTypes: map[string]attr.Type{
 				"disable_threshold": types.Int64Type,
 				"delete_threshold":  types.Int64Type,
+				"advance_notice":    types.Int64Type,
+				"split_events":      types.BoolType,
 			},
 		},
 		"idp_config": types.ObjectType{
@@ -3094,6 +3117,18 @@ func (*eventActionOptions) getTFAttributes() map[string]attr.Type {
 				"split_reports": types.BoolType,
 			},
 		},
+		"user_expiration_config": types.ObjectType{
+			AttrTypes: map[string]attr.Type{
+				"advance_notice": types.Int64Type,
+				"split_events":   types.BoolType,
+			},
+		},
+		"quota_usage_config": types.ObjectType{
+			AttrTypes: map[string]attr.Type{
+				"threshold":    types.Int64Type,
+				"split_events": types.BoolType,
+			},
+		},
 	}
 }
 
@@ -3153,6 +3188,8 @@ func (o *eventActionOptions) toSFTPGo(ctx context.Context) (client.EventActionOp
 		UserInactivityConfig: client.EventActionUserInactivity{
 			DisableThreshold: int(o.UserInactivityConfig.DisableThreshold.ValueInt64()),
 			DeleteThreshold:  int(o.UserInactivityConfig.DeleteThreshold.ValueInt64()),
+			AdvanceNotice:    int(o.UserInactivityConfig.AdvanceNotice.ValueInt64()),
+			SplitEvents:      o.UserInactivityConfig.SplitEvents.ValueBool(),
 		},
 		IDPConfig: client.EventActionIDPAccountCheck{
 			Mode:          int(o.IDPConfig.Mode.ValueInt64()),
@@ -3197,6 +3234,14 @@ func (o *eventActionOptions) toSFTPGo(ctx context.Context) (client.EventActionOp
 		EventReportConfig: client.EventActionEventReportConfig{
 			TimeWindow:   int(o.EventReportConfig.TimeWindow.ValueInt64()),
 			SplitReports: o.EventReportConfig.SplitReports.ValueBool(),
+		},
+		UserExpirationConfig: client.EventActionUserExpiration{
+			AdvanceNotice: int(o.UserExpirationConfig.AdvanceNotice.ValueInt64()),
+			SplitEvents:   o.UserExpirationConfig.SplitEvents.ValueBool(),
+		},
+		QuotaUsageConfig: client.EventActionQuotaUsage{
+			Threshold:   int(o.QuotaUsageConfig.Threshold.ValueInt64()),
+			SplitEvents: o.QuotaUsageConfig.SplitEvents.ValueBool(),
 		},
 	}
 
@@ -3368,6 +3413,8 @@ func (o *eventActionOptions) fromSFTPGo(ctx context.Context, action *client.Base
 	o.ICAPConfig = nil
 	o.ShareExpiration = nil
 	o.EventReportConfig = nil
+	o.UserExpirationConfig = nil
+	o.QuotaUsageConfig = nil
 
 	switch action.Type {
 	case client.ActionTypeHTTP:
@@ -3557,6 +3604,8 @@ func (o *eventActionOptions) fromSFTPGo(ctx context.Context, action *client.Base
 		o.UserInactivityConfig = &eventActionUserInactivity{
 			DisableThreshold: getOptionalInt64(int64(action.Options.UserInactivityConfig.DisableThreshold)),
 			DeleteThreshold:  getOptionalInt64(int64(action.Options.UserInactivityConfig.DeleteThreshold)),
+			AdvanceNotice:    getOptionalInt64(int64(action.Options.UserInactivityConfig.AdvanceNotice)),
+			SplitEvents:      getOptionalBool(action.Options.UserInactivityConfig.SplitEvents),
 		}
 	case client.ActionTypeIDPAccountCheck:
 		o.IDPConfig = &eventActionIDPAccountCheck{
@@ -3630,6 +3679,19 @@ func (o *eventActionOptions) fromSFTPGo(ctx context.Context, action *client.Base
 			return diags
 		}
 		o.EventReportConfig.Statuses = statuses
+	case client.ActionTypeUserExpirationCheck:
+		// the configuration is optional, a check without an advance notice has none
+		if action.Options.UserExpirationConfig.AdvanceNotice > 0 {
+			o.UserExpirationConfig = &eventActionUserExpiration{
+				AdvanceNotice: types.Int64Value(int64(action.Options.UserExpirationConfig.AdvanceNotice)),
+				SplitEvents:   getOptionalBool(action.Options.UserExpirationConfig.SplitEvents),
+			}
+		}
+	case client.ActionTypeQuotaUsageCheck:
+		o.QuotaUsageConfig = &eventActionQuotaUsage{
+			Threshold:   types.Int64Value(int64(action.Options.QuotaUsageConfig.Threshold)),
+			SplitEvents: getOptionalBool(action.Options.QuotaUsageConfig.SplitEvents),
+		}
 	}
 
 	return nil
