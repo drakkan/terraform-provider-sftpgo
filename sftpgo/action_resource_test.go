@@ -15,13 +15,17 @@
 package sftpgo
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/drakkan/terraform-provider-sftpgo/sftpgo/client"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/sftpgo/sdk"
 	"github.com/stretchr/testify/require"
 )
@@ -1897,6 +1901,103 @@ func TestAccActionResource_renameForcesReplace(t *testing.T) {
 					resource.TestCheckResourceAttr("sftpgo_action.test", "name", "rename_test_renamed"),
 					resource.TestCheckResourceAttr("sftpgo_action.test", "id", "rename_test_renamed"),
 				),
+			},
+		},
+	})
+}
+
+func TestAccEnterpriseActionRetentionFilePatterns(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
+	c, err := getClient()
+	require.NoError(t, err)
+	if !c.IsEnterpriseEdition() {
+		t.Skip("This test is supported only with the Enterprise edition")
+	}
+
+	getConfig := func(folder string) string {
+		return fmt.Sprintf(`
+			resource "sftpgo_action" "test" {
+				name = "test retention patterns"
+				type = 8
+				options = {
+					retention_config = {
+						folders = [
+							{
+								path = "/"
+								%s
+							},
+							{
+								path = "/other"
+								retention = 720
+							}
+						]
+					}
+				}
+			}`, folder)
+	}
+	const resourceName = "sftpgo_action.test"
+	const patternsAttr = "options.retention_config.folders.0.file_patterns"
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      getConfig("retention = 48\nfile_patterns = []"),
+				ExpectError: regexp.MustCompile("at least 1 elements"),
+			},
+			{
+				Config:      getConfig("retention = 48\nfile_patterns = [\"*.tmp,*.bak\"]"),
+				ExpectError: regexp.MustCompile("Invalid File Pattern"),
+			},
+			{
+				Config:      getConfig("retention = 48\nfile_patterns = [\" *.tmp\"]"),
+				ExpectError: regexp.MustCompile("Invalid File Pattern"),
+			},
+			{
+				Config:      getConfig("retention = 0\nfile_patterns = [\"*.tmp\"]"),
+				ExpectError: regexp.MustCompile(`require\s+a\s+retention\s+greater\s+than\s+zero`),
+			},
+			{
+				Config: getConfig("retention = 48\nfile_patterns = [\".sftpgo-upload.*\", \"*.tmp\"]"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, patternsAttr+".#", "2"),
+					resource.TestCheckResourceAttr(resourceName, patternsAttr+".0", ".sftpgo-upload.*"),
+					resource.TestCheckResourceAttr(resourceName, patternsAttr+".1", "*.tmp"),
+					resource.TestCheckNoResourceAttr(resourceName, "options.retention_config.folders.1.file_patterns"),
+				),
+			},
+			{
+				ResourceName:      resourceName,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// patterns removed outside Terraform are restored
+				PreConfig: func() {
+					action, err := c.GetAction("test retention patterns")
+					require.NoError(t, err)
+					require.Len(t, action.Options.RetentionConfig.Folders, 2)
+					action.Options.RetentionConfig.Folders[0].FilePatterns = nil
+					require.NoError(t, c.UpdateAction(*action))
+				},
+				Config: getConfig("retention = 48\nfile_patterns = [\".sftpgo-upload.*\", \"*.tmp\"]"),
+				Check: func(_ *terraform.State) error {
+					action, err := c.GetAction("test retention patterns")
+					if err != nil {
+						return err
+					}
+					patterns := action.Options.RetentionConfig.Folders[0].FilePatterns
+					if !slices.Equal(patterns, []string{".sftpgo-upload.*", "*.tmp"}) {
+						return fmt.Errorf("unexpected file patterns: %q", patterns)
+					}
+					return nil
+				},
+			},
+			{
+				Config: getConfig("retention = 48"),
+				Check:  resource.TestCheckNoResourceAttr(resourceName, patternsAttr),
 			},
 		},
 	})

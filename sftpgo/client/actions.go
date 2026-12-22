@@ -119,6 +119,9 @@ type FolderRetention struct {
 	Path string `json:"path"`
 	// Retention time in hours. 0 means exclude this path
 	Retention int `json:"retention"`
+	// FilePatterns limits the retention to the files whose name matches at least one
+	// of these shell like patterns. Empty means all files
+	FilePatterns []string `json:"file_patterns,omitempty"`
 	// DeleteEmptyDirs defines if empty directories will be deleted.
 	// The user need the delete permission
 	DeleteEmptyDirs bool `json:"delete_empty_dirs,omitempty"`

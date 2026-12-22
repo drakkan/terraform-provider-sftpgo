@@ -135,3 +135,44 @@ func TestNonEmptyObjectValidator(t *testing.T) {
 		})
 	}
 }
+
+func TestFilePatternValidator(t *testing.T) {
+	tests := map[string]struct {
+		val         types.String
+		expectError bool
+	}{
+		"unknown":                 {val: types.StringUnknown()},
+		"null":                    {val: types.StringNull()},
+		"single character":        {val: types.StringValue("*")},
+		"temporary files":         {val: types.StringValue(".sftpgo-upload.*")},
+		"character class":         {val: types.StringValue("[^0-9]?.txt")},
+		"escaped bracket":         {val: types.StringValue(`\[old]*`)},
+		"space inside":            {val: types.StringValue("my file*.txt")},
+		"non ASCII":               {val: types.StringValue("è*")},
+		"empty":                   {val: types.StringValue(""), expectError: true},
+		"blank":                   {val: types.StringValue(" "), expectError: true},
+		"leading space":           {val: types.StringValue(" *.tmp"), expectError: true},
+		"trailing newline":        {val: types.StringValue("*.tmp\n"), expectError: true},
+		"trailing no-break space": {val: types.StringValue("*.tmp\u00a0"), expectError: true},
+		"comma":                   {val: types.StringValue("*.tmp,*.bak"), expectError: true},
+		"slash":                   {val: types.StringValue("dir/*.tmp"), expectError: true},
+		"unclosed class":          {val: types.StringValue("[abc"), expectError: true},
+		"trailing backslash":      {val: types.StringValue(`abc\`), expectError: true},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			request := validator.StringRequest{
+				Path:           path.Root("test"),
+				PathExpression: path.MatchRoot("test"),
+				ConfigValue:    test.val,
+			}
+			response := validator.StringResponse{}
+			filePatternValidator{}.ValidateString(context.TODO(), request, &response)
+
+			if response.Diagnostics.HasError() != test.expectError {
+				t.Fatalf("expected error %t, got: %s", test.expectError, response.Diagnostics)
+			}
+		})
+	}
+}

@@ -344,6 +344,16 @@ func (r *actionResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 												int64validator.AtLeast(0),
 											},
 										},
+										"file_patterns": schema.ListAttribute{
+											ElementType: types.StringType,
+											Optional:    true,
+											Description: "If set, the retention applies to the files whose name matches at least one of these shell like patterns, and the other files are kept. It requires a `retention` greater than 0. Omit it to apply the retention to all the files. Patterns are matched as written, letter case included; on local storage on Windows the case of ASCII letters is ignored. Use `?` to match a comma. " + enterpriseFeatureNote + ".",
+											Validators: []validator.List{
+												listvalidator.SizeAtLeast(1),
+												listvalidator.UniqueValues(),
+												listvalidator.ValueStringsAre(filePatternValidator{}),
+											},
+										},
 										"delete_empty_dirs": schema.BoolAttribute{
 											Optional:    true,
 											Description: "If enabled, empty directories will be deleted.",

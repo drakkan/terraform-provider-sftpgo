@@ -2709,6 +2709,7 @@ type eventActionEventReportConfig struct {
 type folderRetention struct {
 	Path            types.String `tfsdk:"path"`
 	Retention       types.Int64  `tfsdk:"retention"`
+	FilePatterns    types.List   `tfsdk:"file_patterns"`
 	DeleteEmptyDirs types.Bool   `tfsdk:"delete_empty_dirs"`
 }
 
@@ -2952,8 +2953,11 @@ func (*eventActionOptions) getTFAttributes() map[string]attr.Type {
 				"folders": types.ListType{
 					ElemType: types.ObjectType{
 						AttrTypes: map[string]attr.Type{
-							"path":              types.StringType,
-							"retention":         types.Int64Type,
+							"path":      types.StringType,
+							"retention": types.Int64Type,
+							"file_patterns": types.ListType{
+								ElemType: types.StringType,
+							},
 							"delete_empty_dirs": types.BoolType,
 						},
 					},
@@ -3311,9 +3315,17 @@ func (o *eventActionOptions) toSFTPGo(ctx context.Context) (client.EventActionOp
 	options.RetentionConfig.SplitReports = o.RetentionConfig.SplitReports.ValueBool()
 	options.RetentionConfig.DryRun = o.RetentionConfig.DryRun.ValueBool()
 	for _, folder := range o.RetentionConfig.Folders {
+		var filePatterns []string
+		if !folder.FilePatterns.IsNull() {
+			diags := folder.FilePatterns.ElementsAs(ctx, &filePatterns, false)
+			if diags.HasError() {
+				return options, diags
+			}
+		}
 		options.RetentionConfig.Folders = append(options.RetentionConfig.Folders, client.FolderRetention{
 			Path:            folder.Path.ValueString(),
 			Retention:       int(folder.Retention.ValueInt64()),
+			FilePatterns:    filePatterns,
 			DeleteEmptyDirs: folder.DeleteEmptyDirs.ValueBool(),
 		})
 	}
@@ -3501,9 +3513,14 @@ func (o *eventActionOptions) fromSFTPGo(ctx context.Context, action *client.Base
 			DryRun:        getOptionalBool(action.Options.RetentionConfig.DryRun),
 		}
 		for _, f := range action.Options.RetentionConfig.Folders {
+			filePatterns, diags := types.ListValueFrom(ctx, types.StringType, f.FilePatterns)
+			if diags.HasError() {
+				return diags
+			}
 			o.RetentionConfig.Folders = append(o.RetentionConfig.Folders, folderRetention{
 				Path:            types.StringValue(f.Path),
 				Retention:       types.Int64Value(int64(f.Retention)),
+				FilePatterns:    filePatterns,
 				DeleteEmptyDirs: getOptionalBool(f.DeleteEmptyDirs),
 			})
 		}

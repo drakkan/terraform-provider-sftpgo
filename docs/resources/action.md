@@ -473,6 +473,7 @@ Required:
 Optional:
 
 - `delete_empty_dirs` (Boolean) If enabled, empty directories will be deleted.
+- `file_patterns` (List of String) If set, the retention applies to the files whose name matches at least one of these shell like patterns, and the other files are kept. It requires a `retention` greater than 0. Omit it to apply the retention to all the files. Patterns are matched as written, letter case included; on local storage on Windows the case of ASCII letters is ignored. Use `?` to match a comma. Available in the Enterprise edition.
 
 
 

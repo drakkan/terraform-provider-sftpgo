@@ -18,6 +18,8 @@ import (
 	"context"
 	"fmt"
 	"net"
+	stdpath "path"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -96,4 +98,35 @@ func (v nonEmptyObjectValidator) ValidateObject(ctx context.Context, request val
 		"Invalid Empty Block",
 		fmt.Sprintf("Attribute %s %s", request.Path, v.Description(ctx)),
 	))
+}
+
+// filePatternValidator accepts the file name patterns that the server saves as written
+type filePatternValidator struct{}
+
+// Description describes the validation in plain text formatting.
+func (filePatternValidator) Description(_ context.Context) string {
+	return "must be a valid file name pattern without slashes, commas, leading and trailing spaces"
+}
+
+// MarkdownDescription describes the validation in Markdown formatting.
+func (v filePatternValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+// ValidateString performs the validation.
+func (v filePatternValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+	if request.ConfigValue.IsNull() || request.ConfigValue.IsUnknown() {
+		return
+	}
+
+	value := request.ConfigValue.ValueString()
+
+	_, err := stdpath.Match(value, "abc")
+	if err != nil || value == "" || value != strings.TrimSpace(value) || strings.ContainsAny(value, "/,") {
+		response.Diagnostics.Append(diag.NewAttributeErrorDiagnostic(
+			request.Path,
+			"Invalid File Pattern",
+			fmt.Sprintf("Attribute %s %s, got: %q", request.Path, v.Description(ctx), value),
+		))
+	}
 }
